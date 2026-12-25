@@ -1,0 +1,11 @@
+torch>=2.2
+numpy>=1.26
+scipy>=1.11
+transformers>=4.48,<5
+sentencepiece
+protobuf
+safetensors
+huggingface_hub
+fastapi>=0.110
+uvicorn>=0.27
+pydantic>=2

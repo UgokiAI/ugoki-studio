@@ -1,0 +1,1221 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ugoki Studio</title>
+<link rel="icon" type="image/png" href="/static/favicon.png">
+<style>
+  :root {
+    --bg: #f4f5f7; --panel: #ffffff; --text: #1d2330; --muted: #6b7280; --line: #dde1e7;
+    --accent: #1463ff; --accent-soft: rgba(20, 99, 255, .14); --accent-text: #ffffff; --brand-grad: linear-gradient(120deg, #00b8ff 0%, #1463ff 55%, #0a46e0 100%); --brand-ink: #13213f; --viewer-bg: #e9edf2;
+    --stage-bg: radial-gradient(ellipse 90% 75% at 50% 38%, #c3cedb 0%, #a9b6c6 50%, #8494a8 100%);
+    --chip: #eef2f8; --warn: #d9774f; --err: #d14343; --shadow: 0 4px 16px rgba(0, 0, 0, .12);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #15181e; --panel: #1d2129; --text: #e6e8ec; --muted: #9aa3b2; --line: #2d333d;
+            --accent: #3d8bff; --accent-soft: rgba(61, 139, 255, .22); --accent-text: #ffffff; --brand-grad: linear-gradient(120deg, #19c3ff 0%, #2f7bff 55%, #1a55f0 100%); --brand-ink: #e6edf7; --viewer-bg: #222833;
+            --stage-bg: radial-gradient(ellipse 90% 75% at 50% 38%, #3a4352 0%, #262d39 50%, #161a21 100%);
+            --chip: #262c37; --shadow: 0 4px 16px rgba(0, 0, 0, .45); }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 14px/1.5 system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; }
+  .app { display: grid; grid-template-columns: 330px 1fr; height: 100vh; }
+  button { padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--chip);
+           color: var(--text); font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button.primary { background: var(--brand-grad); color: var(--accent-text); border-color: transparent; font-weight: 600; box-shadow: 0 2px 8px rgba(20, 99, 255, .25); }
+  button.primary:hover:not(:disabled) { filter: brightness(1.06); border-color: transparent; }
+  button.primary:disabled { box-shadow: none; }
+  button.ghost { background: transparent; border-color: transparent; padding: 2px 6px; color: var(--muted); }
+  button.ghost:hover:not(:disabled) { color: var(--text); border-color: var(--line); }
+  button:disabled { opacity: .5; cursor: default; }
+  input, textarea, select { padding: 7px 8px; border: 1px solid var(--line); border-radius: 6px;
+           background: var(--bg); color: var(--text); font: inherit; min-width: 0; }
+  input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  kbd { font: 11px ui-monospace, monospace; padding: 0 4px; border: 1px solid var(--line); border-radius: 3px; background: var(--chip); color: var(--muted); }
+  button.primary kbd { background: transparent; color: inherit; border-color: currentColor; opacity: .8; }
+  .muted { color: var(--muted); }
+  .small { font-size: 12px; }
+
+  /* ---- side ---- */
+  .side { background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+  .brand { padding: 14px 16px 10px; }
+  .brand h1 { font-size: 15px; margin: 0; color: var(--brand-ink); letter-spacing: .02em; }
+  .tabs { display: flex; border-bottom: 1px solid var(--line); padding: 0 8px; }
+  .tabs button { border: none; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 8px 12px; color: var(--muted); }
+  .tabs button.on { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
+  .tabs .count { font-size: 11px; background: var(--chip); border-radius: 8px; padding: 0 6px; margin-left: 4px; }
+  .pane { flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+  .pane[hidden] { display: none; }
+  #upperRow[hidden] { display: none; }
+  .f { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+  .f > input, .f > textarea, .f > select { color: var(--text); font-size: 14px; }
+  textarea { min-height: 76px; resize: vertical; }
+  .row { display: flex; gap: 8px; align-items: flex-end; }
+  .row > .f { flex: 1; }
+  .models { display: flex; flex-wrap: wrap; gap: 6px; }
+  .models label { display: flex; gap: 6px; align-items: center; padding: 4px 10px; border: 1px solid var(--line);
+                  border-radius: 14px; cursor: pointer; font-size: 13px; color: var(--text); }
+  .models label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+  .models input { display: none; }
+  .models .enc { color: var(--muted); font-size: 11px; }
+  .swatch { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+  details summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+  .status { font-size: 12px; color: var(--muted); min-height: 18px; }
+  .hist { display: flex; flex-direction: column; gap: 2px; }
+  .hist button { text-align: left; font-size: 12px; overflow: hidden; text-overflow: ellipsis; background: none; border-color: transparent; }
+  .hist button:hover { background: var(--chip); }
+  .sechead { font-size: 12px; color: var(--muted); }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand .wordmark { height: 40px; width: auto; display: block; }
+  .brand { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .brand .ver { font-size: 11px; color: var(--muted); letter-spacing: .04em; padding-left: 2px; }
+  .ex { display: flex; flex-direction: column; gap: 6px; }
+  .ex .cats { display: flex; flex-wrap: wrap; gap: 4px; }
+  .ex .cats button { padding: 2px 10px; border-radius: 12px; font-size: 12px; }
+  .ex .cats button.on { background: var(--accent-soft); border-color: var(--accent); }
+  .ex .items { display: flex; flex-direction: column; gap: 3px; }
+  .ex .items button { text-align: left; white-space: normal; font-size: 12px; line-height: 1.4; background: none; }
+  .ex .items button:hover { background: var(--chip); }
+  .about { font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); padding: 10px 16px; }
+  .about summary { font-size: 12px; }
+  .about p { margin: 6px 0; }
+
+  .lib { display: flex; flex-direction: column; gap: 6px; }
+  .card { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px;
+          cursor: grab; background: var(--panel); }
+  .card:hover { border-color: var(--accent); }
+  .card .top { display: flex; gap: 6px; align-items: center; }
+  .card .nm { font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .card .nm input { width: 100%; padding: 2px 4px; font-weight: 600; }
+  .card .tx { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .card .thumb { width: 100%; aspect-ratio: 3 / 1; object-fit: cover; border-radius: 6px; background: var(--viewer-bg); background-image: var(--stage-bg); display: block; margin-bottom: 4px; }
+  .blk .thumb { height: 34px; width: 100%; object-fit: cover; object-position: left; border-radius: 4px; background: var(--viewer-bg); display: block; margin-bottom: 3px; pointer-events: none; }
+  .card .acts { display: flex; gap: 2px; }
+  .badge { font-size: 11px; padding: 0 6px; border-radius: 8px; background: var(--chip); color: var(--muted); white-space: nowrap; }
+
+  /* ---- main ---- */
+  .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .hidden { display: none !important; }
+  .grid { flex: 1; display: grid; gap: 8px; padding: 8px; min-height: 0; }
+  .viewer { position: relative; background: var(--viewer-bg); background-image: var(--stage-bg); border-radius: 8px; overflow: hidden; min-height: 160px;
+            outline: 2px solid transparent; outline-offset: -2px; }
+  .viewer.sel { outline-color: var(--accent); }
+  .viewer canvas { display: block; width: 100%; height: 100%; }
+  .viewer .lab { position: absolute; left: 8px; top: 6px; font-size: 12px; font-weight: 600; padding: 2px 8px;
+                 border-radius: 4px; background: var(--panel); opacity: .92; pointer-events: none; }
+  .viewer .tag { position: absolute; right: 8px; top: 6px; font-size: 11px; padding: 2px 8px; border-radius: 4px;
+                 background: var(--accent); color: var(--accent-text); display: none; pointer-events: none; }
+  .viewer.sel .tag { display: block; }
+  .empty { display: grid; place-items: center; color: var(--muted); text-align: center; padding: 20px; }
+
+  /* transport + timeline */
+  .transport { background: var(--panel); border-top: 1px solid var(--line); padding: 8px 14px 10px; display: flex; flex-direction: column; gap: 6px; }
+  .trow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .trow .cap { flex: 1 1 200px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+  .t { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 12px; }
+  .chk { display: flex; gap: 5px; align-items: center; font-size: 12px; color: var(--muted); white-space: nowrap; cursor: pointer; }
+  .tl { position: relative; height: 36px; cursor: pointer; user-select: none; touch-action: none; margin: 0 6px; }
+  .tl .track { position: absolute; left: 0; right: 0; top: 10px; height: 10px; border-radius: 5px; background: var(--chip); border: 1px solid var(--line); }
+  .tl .range { position: absolute; top: 8px; height: 14px; background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 3px; pointer-events: none; }
+  .tl .h { position: absolute; top: 4px; width: 10px; height: 22px; margin-left: -5px; background: var(--accent); border-radius: 3px; cursor: ew-resize; z-index: 2; }
+  .tl .span { position: absolute; top: 10px; height: 10px; background: var(--warn); opacity: .55; pointer-events: none; }
+  .tl .bd { position: absolute; top: 6px; width: 2px; height: 18px; margin-left: -1px; background: var(--warn); pointer-events: none; }
+  .tl .head { position: absolute; top: 2px; width: 2px; height: 26px; margin-left: -1px; background: var(--text); pointer-events: none; z-index: 3; }
+  .tl .tick { position: absolute; top: 23px; font-size: 10px; color: var(--muted); transform: translateX(-50%); pointer-events: none; }
+  .savebar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 12px; }
+  .savebar input { flex: 1 1 160px; padding: 5px 8px; font-size: 13px; }
+
+  /* sequence dock */
+  .dock { background: var(--panel); border-top: 1px solid var(--line); padding: 8px 14px 10px; display: flex; flex-direction: column; gap: 8px; }
+  .dock.drop { background: var(--accent-soft); }
+  .dhead { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .dhead h2 { font-size: 13px; margin: 0; }
+  .strip { display: flex; align-items: stretch; overflow-x: auto; min-height: 58px; padding-bottom: 4px; }
+  .strip .hint { color: var(--muted); font-size: 12px; align-self: center; padding: 0 4px; }
+  .blk { flex: none; min-width: 88px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 20px 6px 8px; background: var(--chip);
+         display: flex; flex-direction: column; justify-content: space-between; cursor: grab; position: relative; }
+  .blk.dragging { opacity: .4; }
+  .blk.over { box-shadow: -3px 0 0 var(--accent); }
+  .blk .nm { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .blk .du { font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .blk .x { position: absolute; right: 1px; top: 1px; }
+  .jn { flex: none; align-self: center; margin: 0 3px; padding: 3px 8px; border-radius: 12px; font-size: 11px; max-width: 160px;
+        overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 1px dashed var(--warn); background: var(--panel); color: var(--muted); }
+  .jn.set { border-style: solid; color: var(--text); }
+  .jn.on { background: var(--warn); color: #fff; border-color: var(--warn); }
+  .jedit { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 12px; padding: 6px 8px; border: 1px solid var(--warn); border-radius: 8px; }
+  .jedit[hidden], .settings[hidden] { display: none; }
+  .jedit input[type=text] { flex: 1 1 220px; padding: 5px 8px; }
+  .jedit input[type=number] { width: 90px; padding: 5px 8px; }
+  .settings { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; }
+  .settings .f input, .settings .f select { width: 110px; padding: 4px 6px; }
+
+  .toast { position: fixed; right: 16px; bottom: 16px; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--accent);
+           box-shadow: var(--shadow); border-radius: 8px; padding: 8px 12px; font-size: 13px; max-width: 420px; opacity: 0;
+           transform: translateY(8px); transition: .2s; pointer-events: none; z-index: 10; }
+  .toast.show { opacity: 1; transform: none; }
+  .toast.err { border-left-color: var(--err); }
+  .spin { display: inline-block; width: 20px; height: 16px; background: url(/static/logo_mascot.png) center / contain no-repeat;
+          animation: run .32s ease-in-out infinite alternate; vertical-align: -3px; margin-right: 6px; }
+  @keyframes run { from { transform: translateY(0) rotate(0deg); } to { transform: translateY(-3px) rotate(-7deg); } }
+  @media (max-width: 860px) {
+    .app { grid-template-columns: 1fr; height: auto; }
+    .side { border-right: none; border-bottom: 1px solid var(--line); }
+    .main { height: 92vh; }
+  }
+  /* ---- capture mode (?capture): a bare stage for promo-video frames, driven by demo_public/promo/render.py ---- */
+  #capRoot { display: none; }
+  body.capture > *:not(#capRoot) { display: none !important; }
+  body.capture #capRoot { display: flex; flex-direction: column; position: fixed; inset: 0; background: var(--viewer-bg); background-image: var(--stage-bg);
+                          font-family: 'Noto Sans CJK JP', 'Noto Sans JP', sans-serif; color: var(--brand-ink); }
+  #capRoot .capHead { padding: 4.5vmin 6vmin 0; text-align: center; }
+  #capRoot .capKicker { display: inline-block; font-size: 2.6vmin; font-weight: 700; letter-spacing: .08em; padding: .4vmin 2vmin;
+                        border-radius: 99px; background: var(--brand-grad); color: #fff; }
+  #capRoot #capText { margin-top: 1.6vmin; font-size: 5.6vmin; font-weight: 800; line-height: 1.35; word-break: auto-phrase; }
+  #capRoot #capText .q::before { content: '「'; color: var(--accent); } #capRoot #capText .q::after { content: '」'; color: var(--accent); }
+  #capRoot #capText .line { display: block; }
+  #capRoot #capText .part { font-size: 2.8vmin; font-weight: 700; color: var(--muted); margin-right: 1vmin; vertical-align: .4em; }
+  #capRoot #capText.two { font-size: 4.6vmin; }
+  #capRoot #capView { flex: 1; display: flex; min-height: 0; }
+  #capRoot .grid { padding: 0; gap: 0; }
+  #capRoot .viewer { background: none; border-radius: 0; outline: none; min-height: 0; }
+  #capRoot .viewer .lab, #capRoot .viewer .tag { display: none; }
+  #capRoot .capFoot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .8vmin 2vmin; padding: 0 4vmin 3.5vmin; font-size: 2.4vmin; font-weight: 600; }
+  #capRoot .capFoot span { white-space: nowrap; }
+  #capRoot .capFoot img { height: 4.2vmin; }
+  #capRoot .capFoot .url { color: var(--muted); font-weight: 500; }
+  /* end card (ugokiCapture.outro): frosted stage, the mascot dashes in and becomes the U of the wordmark */
+  #capOutro { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  #capOutro .veil { position: absolute; inset: 0; opacity: 0;
+                    background: radial-gradient(ellipse 80% 60% at 50% 46%, rgba(255, 255, 255, .96) 0%, rgba(236, 242, 251, .93) 60%, rgba(214, 226, 244, .92) 100%); }
+  #capOutro .lockup { position: relative; width: min(72vw, 64vmin * 1.15); aspect-ratio: 768 / 204; }
+  #capOutro .lockup img { position: absolute; top: 0; height: 100%; }
+  #capOutro .wm { left: 0; width: 100%; clip-path: inset(0 100% 0 0); }
+  #capOutro .ms { left: 0; opacity: 0; transform-origin: 50% 90%; }
+  #capOutro .bar { position: relative; margin-top: 3.2vmin; width: 22vmin; height: .55vmin; border-radius: 99px; background: var(--brand-grad); transform: scaleX(0); }
+  #capOutro .tl { position: relative; margin-top: 2.6vmin; font-size: 4.4vmin; font-weight: 800; letter-spacing: .14em; color: var(--brand-ink); opacity: 0; }
+</style>
+<script type="importmap">
+{ "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/",
+    "@pixiv/three-vrm": "https://unpkg.com/@pixiv/three-vrm@2.1.0/lib/three-vrm.module.js"
+} }
+</script>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><h1><img class="wordmark" src="/static/logo_wordmark.png" alt="Ugoki AI"></h1><div class="ver" id="ver"></div></div>
+    <div class="tabs">
+      <button class="on" data-tab="gen">生成</button>
+      <button data-tab="lib">ライブラリ<span class="count" id="libCount">0</span></button>
+    </div>
+
+    <div class="pane" id="pane-gen">
+      <label class="f">どんな動き？
+        <textarea id="text" maxlength="200" placeholder="例: 人が前に歩いて、右手を大きく振る。"></textarea>
+      </label>
+      <label class="chk"><input type="checkbox" id="useUpper">上半身を別の文で指定する</label>
+      <label class="f" id="upperRow" hidden><span>上半身の動き <span class="muted small">（上の文は足の動きと移動に使います）</span></span>
+        <textarea id="upper" maxlength="200" placeholder="例: 右手を大きく振る。"></textarea>
+      </label>
+      <div class="f" id="modelRow">モデル<div class="models" id="models"></div></div>
+      <label class="f"><span>長さ <b id="secv" style="color:var(--text)">4.0</b> 秒</span>
+        <input type="range" id="sec" min="1" max="12" step="0.5" value="4">
+      </label>
+      <div class="row">
+        <label class="f">バリエーション<input type="number" id="n" min="1" max="4" value="1"></label>
+        <label class="f">seed<input type="number" id="seed" value="0"></label>
+        <button id="rnd" title="seed をランダムに">🎲</button>
+      </div>
+      <details>
+        <summary>詳細設定</summary>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+          <div class="row">
+            <label class="f">cond_scale<input type="number" id="cs" step="0.5" value="4"></label>
+            <label class="f">残差 cond_scale<input type="number" id="rcs" step="0.5" value="5"></label>
+          </div>
+          <div class="row">
+            <label class="f">time_steps<input type="number" id="ts" min="1" max="30" value="18"></label>
+            <label class="f">temperature<input type="number" id="temp" step="0.1" value="1"></label>
+            <label class="f">topkr<input type="number" id="topk" step="0.05" value="0.9"></label>
+          </div>
+        </div>
+      </details>
+      <button class="primary" id="gen">生成 <kbd>Ctrl</kbd>+<kbd>Enter</kbd></button>
+      <div class="status" id="status"></div>
+      <div class="sechead">例文</div>
+      <div class="ex"><div class="cats" id="exCats"></div><div class="items" id="exItems"></div></div>
+      <div class="sechead">履歴</div>
+      <div class="hist" id="hist"></div>
+    </div>
+
+    <div class="pane" id="pane-lib" hidden>
+      <div class="lib" id="lib"></div>
+    </div>
+    <details class="about">
+      <summary>Ugoki Studio について</summary>
+      <p>Ugoki Studio は、日本語の文から人の動き（モーション）を作るツールです。</p>
+      <p>使い方：文を入力して「生成」。下のタイムラインで区間を選んでライブラリに保存し、「シーケンス」に並べると、つなぎ目を作り直しながら 1 本の動きにできます。「BVH」で動きをファイルに書き出せます。</p>
+      <p>研究・非商用で公開しています。生成した動きはそのまま使えるとは限りません。</p>
+      <p>キャラクター：<span id="credit">Universal Animation Library（Quaternius、CC0）</span>。生成した動きをブラウザ内でこのキャラクターに当てはめて表示しています。BVH は元の 22 関節の骨格で書き出します。</p>
+    </details>
+  </aside>
+
+  <main class="main">
+    <div class="grid" id="grid"><div class="viewer empty"><div>動きを文で書いて「生成」</div></div></div>
+
+    <div class="transport">
+      <div class="trow">
+        <button id="play" style="width:46px" title="再生 / 停止（Space）">▶</button>
+        <span class="t" id="time">0.00 / 0.00 s</span>
+        <select id="avatarSel" class="hidden" title="キャラクター"></select>
+        <select id="speed"><option value="0.25">0.25x</option><option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="2">2x</option></select>
+        <label class="chk"><input type="checkbox" id="follow" checked>カメラ追従</label>
+        <label class="chk"><input type="checkbox" id="traj" checked>軌跡</label>
+        <label class="chk"><input type="checkbox" id="sync" checked>視点を同期</label>
+        <label class="chk"><input type="checkbox" id="loopSel">選択区間をループ</label>
+        <div class="cap" id="cap"></div>
+      </div>
+      <div class="tl" id="tl">
+        <div class="track"></div><div id="tlSpans"></div><div class="range" id="tlRange"></div>
+        <div class="h" id="hIn" title="開始（ドラッグ）"></div><div class="h" id="hOut" title="終了（ドラッグ）"></div>
+        <div id="tlBds"></div><div id="tlTicks"></div><div class="head" id="tlHead"></div>
+      </div>
+      <div class="savebar">
+        <span class="muted">保存する区間</span><b id="selInfo" class="t" style="color:var(--text)">–</b>
+        <button class="ghost" id="setIn" title="再生位置を開始に">[ 開始 <kbd>I</kbd></button>
+        <button class="ghost" id="setOut" title="再生位置を終了に">終了 ] <kbd>O</kbd></button>
+        <button class="ghost" id="selAll">全体</button>
+        <input id="svName" placeholder="名前（省略時はキャプション）">
+        <button class="primary" id="svSave" disabled>ライブラリに保存 <kbd>S</kbd></button>
+        <button id="bvh" disabled title="選んだ区間を BVH ファイルに書き出す">⬇ BVH</button>
+      </div>
+    </div>
+
+    <div class="dock" id="dock">
+      <div class="dhead">
+        <h2>シーケンス</h2><span class="small muted" id="seqInfo"></span>
+        <span style="flex:1"></span>
+        <button class="ghost" id="setBtn">⚙ 設定</button>
+        <button class="ghost" id="clearSeq">クリア</button>
+        <button class="primary" id="cpGo" disabled>連結して再生</button>
+      </div>
+      <div class="settings" id="settings" hidden>
+        <label class="f" title="境界の両側で作り直すトークン数">作り直す幅 K（トークン）<input type="number" id="cpK" min="0" max="10" value="2"></label>
+        <label class="f" title="境界に挿入する新しいトークン数">挿入 GAP（トークン）<input type="number" id="cpGap" min="0" max="30" value="2"></label>
+        <label class="f" title="穴埋め時に前後から見せるトークン数">文脈 CTX（トークン）<input type="number" id="cpCtx" min="0" max="40" value="20"></label>
+        <label class="f">穴埋めのモデル<select id="cpModel"></select></label>
+        <span class="small muted" id="unitInfo"></span>
+      </div>
+      <div class="strip" id="strip"></div>
+      <div class="jedit" id="jedit" hidden>
+        <b id="jTitle"></b>
+        <input type="text" id="jText" placeholder="テキストなし（前後の動きだけから穴埋め）">
+        <span class="muted">seed</span><input type="number" id="jSeed"><button class="ghost" id="jRnd" title="この境界の seed を変える">🎲</button>
+        <button id="jGo">この設定で連結 <kbd>Enter</kbd></button>
+        <button class="ghost" id="jClose">閉じる</button>
+      </div>
+    </div>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+<div id="capRoot">
+  <div class="capHead"><div class="capKicker" id="capKicker">入力した文</div><div id="capText"></div></div>
+  <div id="capView"></div>
+  <div class="capFoot"><img src="/static/logo_wordmark.png" alt="Ugoki AI"><span id="capTag">日本語の文から3Dモーション</span><span class="url" id="capUrl"></span></div>
+  <div id="capOutro"><div class="veil"></div>
+    <div class="lockup"><img class="wm" src="/static/logo_wordmark.png" alt="Ugoki AI"><img class="ms" src="/static/logo_mascot.png" alt=""></div>
+    <div class="bar"></div><div class="tl">ことばを、うごきに。</div></div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
+
+const $ = id => document.getElementById(id);
+const COLORS = ['#4f7fd9', '#d9774f', '#4fae7a', '#a45fd0', '#c9a43a', '#d15a8a'];
+const dec = (b64, T) => { const s = atob(b64); const u = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new T(u.buffer); };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const store = { get(k, d) { try { const v = localStorage.getItem('mmpub.' + k); return v ? JSON.parse(v) : d; } catch { return d; } },
+                set(k, v) { try { localStorage.setItem('mmpub.' + k, JSON.stringify(v)); return true; } catch { return false; } } };
+const JOINT_NAMES = ['Pelvis', 'L_Hip', 'R_Hip', 'Spine1', 'L_Knee', 'R_Knee', 'Spine2', 'L_Ankle', 'R_Ankle', 'Spine3',
+  'L_Foot', 'R_Foot', 'Neck', 'L_Collar', 'R_Collar', 'Head', 'L_Shoulder', 'R_Shoulder', 'L_Elbow', 'R_Elbow', 'L_Wrist', 'R_Wrist'];
+const toB64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(s); };
+const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+
+let GLB = null, RT = null, MODELS = [], CFG = null, ASSET = null, GEOM = null, viewers = [], sel = 0, frames = 0, fps = 30, t = 0, playing = false, last = 0;
+let inF = 0, outF = 0, LIB = [], SEQ = [], BND = [], jOpen = -1;
+const secs = f => (f / fps).toFixed(2);
+const rndSeed = () => Math.floor(Math.random() * 100000);
+
+// ---------- helpers ----------
+let toastTimer;
+function toast(msg, err = false, ms = 3000) {
+  const el = $('toast'); el.innerHTML = msg; el.className = 'toast show' + (err ? ' err' : '');
+  clearTimeout(toastTimer); if (ms) toastTimer = setTimeout(() => el.className = 'toast', ms);
+}
+async function api(url, body, method = 'POST') {
+  try {
+    const r = await fetch(url, body ? { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { method });
+    if (!r.ok) throw new Error((await r.json()).detail || r.statusText);
+    return await r.json();
+  } catch (e) { toast('エラー: ' + esc(e.message), true, 6000); return null; }
+}
+function params() {
+  return { seed: parseInt($('seed').value), cond_scale: parseFloat($('cs').value), res_cond_scale: parseFloat($('rcs').value),
+           time_steps: parseInt($('ts').value), temperature: parseFloat($('temp').value), topkr: parseFloat($('topk').value) };
+}
+
+// ---------- setup ----------
+const modelOf = label => MODELS.find(m => m.label === label) || MODELS[0];
+const unitOf = label => modelOf(label).unit;
+async function init() {
+  CFG = await (await fetch('/api/config')).json();
+  MODELS = CFG.models;
+  $('ver').textContent = [CFG.product, CFG.version].filter(Boolean).join(' ');
+  if (CFG.product) document.title = CFG.product;
+  if (MODELS.length < 2) $('modelRow').classList.add('hidden');
+  $('unitInfo').textContent = `1トークン = ${(MODELS[0].unit / CFG.fps).toFixed(2)}秒`;
+  loadExamples();
+  $('models').innerHTML = MODELS.map((m, i) => `
+    <label><input type="checkbox" value="${esc(m.label)}" checked>
+      <span class="swatch" style="background:${COLORS[i % COLORS.length]}"></span>${esc(m.label)}</label>`).join('');
+  $('cpModel').innerHTML = '<option value="">先頭クリップのモデル</option>' + MODELS.map(m => `<option>${esc(m.label)}</option>`).join('');
+  if (MODELS.length < 2) $('cpModel').closest('label').classList.add('hidden');
+  const st = store.get('settings', {});
+  for (const k of ['cpK', 'cpGap', 'cpCtx', 'cpModel']) if (st[k] !== undefined) $(k).value = st[k];
+  refreshLib();
+  const saved = store.get('seq', { ids: [], bnd: [] });
+  SEQ = saved.ids.map(id => LIB.find(c => c.id === id)).filter(Boolean);
+  BND = SEQ.length === saved.ids.length ? (saved.bnd || []) : [];
+  drawSeq();
+  toast('<span class="spin"></span>アバターを読み込み中…', false, 0);
+  ASSET = await (await fetch('/api/asset')).json();
+  const avs = CFG.avatars || [];
+  if (avs.length && avs[0].type !== 'rig') {  // glTF / VRM characters: the viewer bar can switch between them
+    const pick = $('avatarSel');
+    pick.innerHTML = avs.map((av, i) => `<option value="${i}">${esc(av.label)}</option>`).join('');
+    pick.classList.toggle('hidden', avs.length < 2);
+    let i = store.get('avatar', 0); if (!(i >= 0 && i < avs.length)) i = 0;
+    pick.value = i;
+    await loadAvatar(i);
+    pick.onchange = () => switchAvatar(+pick.value);
+    $('toast').className = 'toast';
+    return;
+  }
+  GEOM = new THREE.BufferGeometry();
+  GEOM.setAttribute('position', new THREE.BufferAttribute(dec(ASSET.vertices, Float32Array), 3));
+  GEOM.setIndex(new THREE.BufferAttribute(dec(ASSET.faces, Uint32Array), 1));
+  GEOM.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(dec(ASSET.skin_index, Uint16Array), 4));
+  GEOM.setAttribute('skinWeight', new THREE.BufferAttribute(dec(ASSET.skin_weight, Float32Array), 4));
+  GEOM.computeVertexNormals();
+  $('toast').className = 'toast';
+}
+function colorOf(label) {
+  const i = MODELS.findIndex(m => label === m.label || label.includes(`（${m.label}）`));
+  return COLORS[(i < 0 ? 0 : i) % COLORS.length];
+}
+
+// ---------- retargeting to a glTF character (T-pose, y up, facing +z, Unreal-mannequin bone names) ----------
+// [motion joint, bone, child bone the bone points to, motion joint the bone should point to (-k: continue the k -> joint line)]
+const GLB_MAP = [
+  [0, 'pelvis', null, null],
+  // spine: SMPL's rest spine is a zigzag (spine2 -> spine3 leans 29° forward over 6 cm, the next segment 11° back).
+  // Re-aiming a straight spine (VRoid) onto it kinks the waist and pushes the belly out at the back, so for VRM
+  // characters the spine keeps its own shape (spineAim 0) and only takes the motion's rotations
+  // legs: SMPL's rest legs bow out (thighs 8° out, shins 2-6° in) and its feet point 18-22° out; re-aiming straight
+  // VRoid legs onto that makes them bow-legged, so VRM characters keep their own legs too (legAim 0)
+  [1, 'thigh_l', 'calf_l', 4, 'leg'], [2, 'thigh_r', 'calf_r', 5, 'leg'], [3, 'spine_01', 'spine_02', 6, 'spine'],
+  [4, 'calf_l', 'foot_l', 7, 'leg'], [5, 'calf_r', 'foot_r', 8, 'leg'], [6, 'spine_02', 'spine_03', 9, 'spine'],
+  [7, 'foot_l', 'ball_l', 10, 'leg'], [8, 'foot_r', 'ball_r', 11, 'leg'], [9, 'spine_03', 'neck_01', 12, 'spine'],
+  [10, 'ball_l', null, null], [11, 'ball_r', null, null], [12, 'neck_01', 'Head', 15],
+  // clavicles: SMPL's collar bones point 26° up in its rest pose; fully re-aiming them shrugs the shoulders and not
+  // re-aiming at all drops them, so they are re-aimed only partly (CLAVICLE_AIM)
+  [13, 'clavicle_l', 'upperarm_l', 16, 'clav'], [14, 'clavicle_r', 'upperarm_r', 17, 'clav'], [15, 'Head', null, null],
+  [16, 'upperarm_l', 'lowerarm_l', 18], [17, 'upperarm_r', 'lowerarm_r', 19],
+  [18, 'lowerarm_l', 'hand_l', 20], [19, 'lowerarm_r', 'hand_r', 21],
+  [20, 'hand_l', 'middle_01_l', -18], [21, 'hand_r', 'middle_01_r', -19]];
+// VRM humanoid bone -> the names above (VRM's raw bones are renamed, then the character is retargeted like a glb)
+const VRM_MAP = {
+  hips: 'pelvis', spine: 'spine_01', chest: 'spine_02', upperChest: 'spine_03', neck: 'neck_01', head: 'Head',
+  ...Object.fromEntries(['left', 'right'].flatMap(s => Object.entries({
+    UpperLeg: 'thigh', LowerLeg: 'calf', Foot: 'foot', Toes: 'ball', Shoulder: 'clavicle', UpperArm: 'upperarm',
+    LowerArm: 'lowerarm', Hand: 'hand', MiddleProximal: 'middle_01' }).map(([k, v]) => [s + k, `${v}_${s[0]}`]))) };
+// VRoid shoulders sit far in: when the arms hang down, the shoulder mesh (weighted to the upper arm) is pulled in and
+// down, which reads as sloping shoulders. Moving each upper-arm joint outward along its clavicle (the mesh keeps its
+// bind pose, so the whole arm shifts out) widens the shoulders without changing any rotation of the motion.
+function widenShoulders(root, metres) {
+  if (!metres) return;
+  root.traverse(o => { if (o.isBone && /^upperarm_[lr]$/.test(o.name)) o.position.addScaledVector(o.position.clone().normalize(), metres); });
+}
+let VRM_BUF = null, VRM_SPARE = null, VRM_SHOULDER = 0, VRM_SPRING = true, AV_I = -1, CUR_ENTRY = null;
+async function loadAvatar(i) {  // sets GLB / RT (and the VRM state) for CFG.avatars[i]
+  const av = CFG.avatars[i];
+  GLB = null; RT = null; VRM_BUF = null; VRM_SPARE = null; LOGO_PARTS = [];
+  const qs = new URLSearchParams(location.search), num = (k, d) => { const x = parseFloat(qs.get(k)); return Number.isFinite(x) ? x : d; };
+  if (av.type === 'vrm') {
+    // every viewer gets its own VRM instance parsed from these bytes (a SkeletonUtils clone would lose the spring bones)
+    VRM_BUF = await (await fetch(av.url)).arrayBuffer();
+    VRM_SHOULDER = num('shoulderOut', 5) / 100;  // 5 cm: chosen by eye on AvatarSample_A
+    VRM_SPRING = num('spring', 1) > 0;           // ?spring=0 turns the hair / skirt physics off
+    VRM_SPARE = await parseVrm();
+    GLB = { scene: VRM_SPARE.scene };
+    // VRoid clavicles are level and sit high at the neck: with the default half re-aim a walk drops them ~15° below
+    // the motion's (sloping shoulders); a full re-aim matches the motion's collar angle. ?clavAim=… etc. override, to
+    // tune by eye
+    RT = setupRetarget(GLB.scene, { spineAim: 0, legAim: num('legAim', 0), clavAim: num('clavAim', 1), armLift: num('armLift', 0) });
+  } else {
+    GLB = await new GLTFLoader().loadAsync(av.url);
+    RT = setupRetarget(GLB.scene);
+    if (av.logos) await prepareLogos(GLB.scene).catch(e => console.warn('logo', e));
+  }
+  AV_I = i;
+  $('credit').textContent = av.credit || av.label;
+}
+async function switchAvatar(i) {
+  if (i === AV_I) return;
+  const pick = $('avatarSel'), prev = AV_I;
+  pick.disabled = true;
+  for (const v of viewers) v.pending = true;  // freeze the old viewers while RT changes under them
+  toast('<span class="spin"></span>アバターを読み込み中…', false, 0);
+  try { await loadAvatar(i); store.set('avatar', i); $('toast').className = 'toast'; }
+  catch (e) {
+    console.error(e); toast('アバターを読み込めませんでした', true);
+    pick.value = prev; await loadAvatar(prev).catch(console.error);
+  }
+  pick.disabled = false;
+  if (CUR_ENTRY) {  // redraw the shown motion on the new character, keeping time, play state, selection and range
+    const t0 = t, p0 = playing, s0 = sel, a0 = inF, b0 = outF;
+    show(CUR_ENTRY);
+    t = t0; setPlaying(p0); select(s0); inF = a0; outF = b0; drawTimeline();
+  }
+}
+async function parseVrm() {  // -> { scene, vrm }: a fresh instance with renamed bones, facing +z, shoulders widened
+  const loader = new GLTFLoader(); loader.register(p => new VRMLoaderPlugin(p));
+  const vrm = (await loader.parseAsync(VRM_BUF, '')).userData.vrm;
+  if (!vrm) throw new Error('VRM として読み込めませんでした');
+  VRMUtils.rotateVRM0(vrm);  // VRM 0.x faces -z; the retargeting expects +z (no-op for VRM 1.0)
+  const miss = [];
+  for (const [h, n] of Object.entries(VRM_MAP)) {
+    const node = vrm.humanoid.getRawBoneNode(h);
+    if (node) node.name = n; else miss.push(h);
+  }
+  if (miss.length) throw new Error('VRM に必要なボーンがありません: ' + miss.join(', '));
+  widenShoulders(vrm.scene, VRM_SHOULDER);
+  vrm.scene.updateMatrixWorld(true);
+  if (vrm.springBoneManager) vrm.springBoneManager.setInitState();  // spring rest = the widened rest pose
+  return { scene: vrm.scene, vrm };
+}
+// spring bones (hair, skirt…): simulated from the motion's own time step, so scrubbing and offline rendering give the
+// same result; a jump (seek, loop back) restarts them from rest instead of whipping them across the jump
+function updateSprings(v, f) {
+  const sb = v.vrm && v.vrm.springBoneManager;
+  if (!sb || !VRM_SPRING) return;
+  v.scene.updateMatrixWorld(true);
+  const df = v.lastF === undefined ? -1 : f - v.lastF; v.lastF = f;
+  if (df < 0 || df > 6) { sb.reset(); return; }
+  for (let k = 0; k < df; k++) sb.update(1 / fps);  // one step per motion frame (stable at 30 fps)
+}
+// Every motion joint has identity local rotations in its rest pose, so its world rotation at a frame is the change from
+// rest. A mapped bone gets  world = G_motion(joint) * S * W_rest(bone), where S swings the bone's rest direction onto
+// the motion skeleton's rest direction (small: both are T-poses), so the character first takes the motion's rest pose.
+const CLAVICLE_AIM = 0.5;  // 0: character's own clavicle angle, 1: SMPL's
+// spineAim / clavAim: 0 keeps the character's own spine shape / clavicle angle, 1 takes SMPL's, > 1 goes further
+function scaleRot(q, a) {  // q -> the same rotation axis with a times the angle (a may exceed 1, unlike slerp)
+  if (q.w < 0) q.set(-q.x, -q.y, -q.z, -q.w);
+  const ang = 2 * Math.acos(Math.min(1, q.w)), s = Math.sqrt(Math.max(0, 1 - q.w * q.w));
+  if (s < 1e-6) return q.identity();
+  return q.setFromAxisAngle(new THREE.Vector3(q.x / s, q.y / s, q.z / s), ang * a);
+}
+// armLift (degrees): raises both arms outward at the shoulder joint, in the motion's own frame, so elbows and hands follow
+function setupRetarget(root, { spineAim = 1, legAim = 1, clavAim = CLAVICLE_AIM, armLift = 0 } = {}) {
+  root.updateMatrixWorld(true);
+  const bones = {}; root.traverse(o => { if (o.isBone) bones[o.name] = o; });
+  const miss = GLB_MAP.flatMap(m => [m[1], m[2]]).filter(n => n && !bones[n]);
+  if (miss.length) throw new Error('アバターに骨がありません: ' + miss.join(', '));
+  const J = ASSET.joints.map(a => new THREE.Vector3(...a));
+  const wpos = n => bones[n].getWorldPosition(new THREE.Vector3());
+  const align = {}, jointOf = {};
+  for (const [j, b, cb, cj, kind] of GLB_MAP) {
+    const S = new THREE.Quaternion();
+    if (cb) {
+      const dt = wpos(cb).sub(wpos(b)).normalize();
+      const ds = (cj >= 0 ? J[cj].clone().sub(J[j]) : J[j].clone().sub(J[-cj])).normalize();
+      S.setFromUnitVectors(dt, ds);
+      if (kind === 'clav') scaleRot(S, clavAim);
+      if (kind === 'spine') scaleRot(S, spineAim);
+      if (kind === 'leg') scaleRot(S, legAim);
+    }
+    align[b] = S.multiply(bones[b].getWorldQuaternion(new THREE.Quaternion()));
+    jointOf[b] = j;
+  }
+  const legT = wpos('thigh_l').distanceTo(wpos('calf_l')) + wpos('calf_l').distanceTo(wpos('foot_l'));
+  const legS = J[1].distanceTo(J[4]) + J[4].distanceTo(J[7]);
+  // pelvis height: keep the character's own standing height and scale the motion's change from its standing height
+  const hc = wpos('pelvis').y - new THREE.Box3().setFromObject(root).min.y;
+  const lift = THREE.MathUtils.degToRad(armLift), Z = new THREE.Vector3(0, 0, 1);
+  const post = armLift ? { 16: new THREE.Quaternion().setFromAxisAngle(Z, lift), 17: new THREE.Quaternion().setFromAxisAngle(Z, -lift) } : null;
+  return { align, jointOf, post, scale: legT / legS, hc, hm: ASSET.pelvis_height || 0.95 };
+}
+function retargetRig(obj) {
+  obj.updateMatrixWorld(true);
+  const items = [];
+  obj.traverse(o => {  // depth first: parents before children
+    if (!o.isBone || !(o.name in RT.align)) return;
+    const p = o.parent;
+    items.push({ bone: o, name: o.name, j: RT.jointOf[o.name], parentName: p.name, mappedParent: p.isBone && p.name in RT.align,
+                 parentWorld: p.getWorldQuaternion(new THREE.Quaternion()), parentInv: p.matrixWorld.clone().invert() });
+  });
+  return { items, worlds: Object.fromEntries(items.map(it => [it.name, new THREE.Quaternion()])),
+           G: ASSET.joints.map(() => new THREE.Quaternion()) };
+}
+const TQ = new THREE.Quaternion(), TV = new THREE.Vector3();
+function poseGlb(v, f) {
+  const n = ASSET.joints.length, P = ASSET.parents, G = v.rt.G, W = v.rt.worlds;
+  for (let j = 0; j < n; j++) {
+    const o = (f * n + j) * 4; TQ.set(v.quat[o], v.quat[o + 1], v.quat[o + 2], v.quat[o + 3]);
+    if (P[j] < 0) G[j].copy(TQ); else G[j].copy(G[P[j]]).multiply(TQ);
+    if (RT.post && RT.post[j]) G[j].multiply(RT.post[j]);
+  }
+  for (const it of v.rt.items) {
+    const w = W[it.name].copy(G[it.j]).multiply(RT.align[it.name]);
+    it.bone.quaternion.copy(it.mappedParent ? W[it.parentName] : it.parentWorld).invert().multiply(w);
+    if (it.j === 0) it.bone.position.copy(TV.set(v.root[3 * f] * RT.scale, RT.hc + (v.root[3 * f + 1] - RT.hm) * RT.scale, v.root[3 * f + 2] * RT.scale)).applyMatrix4(it.parentInv);
+  }
+}
+
+// ---------- viewers ----------
+// ---------- look: studio lighting, soft floor, ceramic material for the glTF character ----------
+const DARK = matchMedia('(prefers-color-scheme: dark)').matches;
+function setupRenderer(renderer) {
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const pm = new THREE.PMREMGenerator(renderer);
+  const env = pm.fromScene(new RoomEnvironment(renderer), 0.04).texture; pm.dispose();
+  return env;
+}
+let FLOOR_TEX = null;
+function floorTexture() {  // fine grid that fades out from the centre (the canvas is transparent: the CSS gradient shows)
+  if (FLOOR_TEX) return FLOOR_TEX;
+  const N = 1024, c = document.createElement('canvas'); c.width = c.height = N;
+  const g = c.getContext('2d'), cells = 24;  // 24 m wide -> 1 m cells
+  g.strokeStyle = DARK ? 'rgba(200,215,235,.22)' : 'rgba(255,255,255,.35)'; g.lineWidth = 2;
+  for (let i = 0; i <= cells; i++) { const x = i * N / cells; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, N); g.moveTo(0, x); g.lineTo(N, x); g.stroke(); }
+  g.globalCompositeOperation = 'destination-in';
+  const rg = g.createRadialGradient(N / 2, N / 2, 0, N / 2, N / 2, N / 2);
+  rg.addColorStop(0, 'rgba(0,0,0,1)'); rg.addColorStop(0.35, 'rgba(0,0,0,.8)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = rg; g.fillRect(0, 0, N, N);
+  FLOOR_TEX = new THREE.CanvasTexture(c); FLOOR_TEX.anisotropy = 8; FLOOR_TEX.colorSpace = THREE.SRGBColorSpace;
+  return FLOOR_TEX;
+}
+const LOOK = {  // material names of the default mannequin; other characters keep their own materials
+  M_Main: () => new THREE.MeshPhysicalMaterial({ color: 0xf1f2f4, roughness: 0.32, metalness: 0, clearcoat: 0.5, clearcoatRoughness: 0.3, envMapIntensity: 0.6 }),
+  M_Joints: () => new THREE.MeshStandardMaterial({ color: 0x2a3443, roughness: 0.45, metalness: 0.35, envMapIntensity: 0.8 }),
+};
+// logos on the character: a small grid projected onto the body in the rest pose (rays along -z), carried rigidly by one
+// bone. Not skinned like the body: the mannequin's chest centre is split between both clavicles and squeezes when the
+// arms move, which would crush the lettering. Where the body bulges over the rigid logo, a depth-only bias (each vertex
+// moved towards the camera along its view ray: same pixels, nearer depth) keeps it visible; arms in front and the back
+// of the body still hide it.
+const LOGOS = [
+  { url: '/static/logo_wordmark.png', bone: 'spine_03', center: [0, 1.37], width: 0.24, lift: 0.003, depthBias: 0.03 },  // chest
+  { url: '/static/logo_mascot.png', bone: 'Head', center: [0, 1.668], width: 0.125, lift: 0.002, depthBias: 0.01 },      // face
+  { url: '/static/logo_mascot.png', bone: 'spine_03', center: [0, 1.39], width: 0.20, lift: 0.003, depthBias: 0.02, back: true },  // back
+];
+let LOGO_PARTS = [];
+async function prepareLogos(root) {
+  const B = {}; root.traverse(o => { if (o.isBone) B[o.name] = o; });
+  root.updateMatrixWorld(true);
+  const meshes = []; root.traverse(o => { if (o.isMesh) meshes.push(o); });
+  const rc = new THREE.Raycaster(), o = new THREE.Vector3(), dir = new THREE.Vector3(), nrm = new THREE.Vector3();
+  for (const L of LOGOS) {
+    const bone = B[L.bone]; if (!bone) continue;
+    const sgn = L.back ? -1 : 1;  // back: shoot rays from behind and mirror x so the logo reads correctly from behind
+    dir.set(0, 0, -sgn);
+    const tex = await new THREE.TextureLoader().loadAsync(L.url); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    const h = L.width * tex.image.height / tex.image.width;
+    const geo = new THREE.PlaneGeometry(L.width, h, 64, 24), pos = geo.attributes.position;
+    let lastZ = 0.1 * sgn;
+    for (let i = 0; i < pos.count; i++) {
+      o.set(L.center[0] + sgn * pos.getX(i), L.center[1] + pos.getY(i), 2 * sgn);
+      rc.set(o, dir); const hit = rc.intersectObjects(meshes, false).find(x => x.point.z * sgn > 0);
+      if (hit) {
+        nrm.copy(hit.face.normal).transformDirection(hit.object.matrixWorld);
+        lastZ = hit.point.z; pos.setXYZ(i, hit.point.x + nrm.x * L.lift, hit.point.y + nrm.y * L.lift, hit.point.z + nrm.z * L.lift);
+      } else pos.setXYZ(i, o.x, o.y, lastZ + sgn * L.lift);
+    }
+    geo.applyMatrix4(bone.matrixWorld.clone().invert());  // into the bone's frame (same rest pose in every clone)
+    geo.computeVertexNormals();
+    const mat = new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.4, metalness: 0, envMapIntensity: 0.6, depthWrite: false });
+    mat.onBeforeCompile = sh => {
+      sh.vertexShader = sh.vertexShader.replace('#include project_vertex', `#include project_vertex
+        mvPosition.xyz *= 1.0 - ${L.depthBias.toFixed(4)} / max(length(mvPosition.xyz), 0.1);
+        gl_Position = projectionMatrix * mvPosition;`);
+    };
+    LOGO_PARTS.push({ bone: L.bone, geo, mat });
+  }
+}
+function addLogos(obj) {
+  for (const P of LOGO_PARTS) {
+    let bone = null; obj.traverse(o => { if (o.isBone && o.name === P.bone) bone = o; });
+    if (bone) { const m = new THREE.Mesh(P.geo, P.mat); m.renderOrder = 1; m.frustumCulled = false; bone.add(m); }
+  }
+}
+function restyle(obj) {
+  obj.traverse(o => {
+    if (!o.isMesh) return;
+    o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    const out = mats.map(m => LOOK[m.name] ? Object.assign(LOOK[m.name](), { name: m.name }) : m);
+    o.material = Array.isArray(o.material) ? out : out[0];
+  });
+}
+
+function makeViewer(res, container, idx) {
+  const el = document.createElement('div'); el.className = 'viewer';
+  const name = res.bounds ? (res.kind === 'inpaint' ? '連結' : 'クリップ') : (MODELS.length > 1 ? `${res.model} #${res.sample + 1}` : `バリエーション ${res.sample + 1}`);
+  el.innerHTML = `<div class="lab" style="border-left:4px solid ${colorOf(res.model)}">${esc(name)}</div><div class="tag">保存対象</div>`;
+  container.appendChild(el);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setClearColor(0x000000, 0);
+  const env = setupRenderer(renderer);
+  el.appendChild(renderer.domElement);
+  const scene = new THREE.Scene(); scene.environment = env;
+  const camera = new THREE.PerspectiveCamera(35, 1, 0.05, 100);
+  camera.position.set(1.2, 1.5, 4.6);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.target.set(0, 0.9, 0); controls.enableDamping = false; controls.maxPolarAngle = Math.PI * 0.495; controls.update();
+  scene.add(new THREE.HemisphereLight(0xffffff, DARK ? 0x202530 : 0xb8c0ca, 0.6));
+  const sun = new THREE.DirectionalLight(0xfff4e8, 2.2); sun.position.set(3, 6, 4); sun.castShadow = true;  // warm key light
+  sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 4; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
+  Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 0.5, far: 20 });
+  scene.add(sun, sun.target);
+  const rim = new THREE.DirectionalLight(0xcfe0ff, 1.3); rim.position.set(-4, 3, -5); scene.add(rim);  // cool back light
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), new THREE.MeshBasicMaterial({ map: floorTexture(), transparent: true, depthWrite: false }));
+  floor.rotation.x = -Math.PI / 2; scene.add(floor);
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ opacity: DARK ? 0.45 : 0.3 }));
+  shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.001; shadow.receiveShadow = true; scene.add(shadow);
+
+  let bones = null, rt = null;
+  let pending = false;
+  if (VRM_BUF) {  // own VRM instance (async: the viewer shows nothing until it is ready)
+    pending = true;
+    (async () => {
+      await null;  // run after makeViewer has returned (v is declared below)
+      const inst = VRM_SPARE || await parseVrm(); VRM_SPARE = null;
+      restyle(inst.scene); scene.add(inst.scene);
+      v.rt = retargetRig(inst.scene); v.vrm = inst.vrm; v.pending = false;
+    })().catch(e => { console.error(e); toast('アバターの読み込みに失敗しました', true); });
+  } else if (GLB) {
+    const obj = SkeletonUtils.clone(GLB.scene);
+    restyle(obj); addLogos(obj);
+    scene.add(obj);
+    rt = retargetRig(obj);
+  } else {
+    bones = ASSET.joints.map(() => new THREE.Bone());
+    ASSET.joints.forEach((J, j) => {
+      const p = ASSET.parents[j];
+      if (p < 0) bones[j].position.set(...J);
+      else { const P = ASSET.joints[p]; bones[j].position.set(J[0] - P[0], J[1] - P[1], J[2] - P[2]); bones[p].add(bones[j]); }
+    });
+    const mesh = new THREE.SkinnedMesh(GEOM, new THREE.MeshStandardMaterial({ color: colorOf(res.model), roughness: 0.55, metalness: 0.05 }));
+    mesh.add(bones[0]); mesh.updateMatrixWorld(true);
+    mesh.bind(new THREE.Skeleton(bones));
+    mesh.castShadow = true; mesh.frustumCulled = false; scene.add(mesh);
+  }
+
+  const quat = dec(res.quat, Float32Array), root = dec(res.root, Float32Array);
+  const pts = []; for (let f = 0; f < res.frames; f++) pts.push(new THREE.Vector3(root[3 * f], 0.005, root[3 * f + 2]));
+  const traj = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: colorOf(res.model) }));
+  scene.add(traj);
+
+  const v = { el, renderer, scene, camera, controls, sun, bones, rt, quat, root, traj, n: res.frames, res, env, pending };
+  controls.addEventListener('change', () => { if ($('sync').checked && !v.syncing) syncFrom(v); });
+  el.addEventListener('pointerdown', () => { if (sel !== idx) select(idx); });
+  return v;
+}
+function syncFrom(src) {
+  for (const v of viewers) if (v !== src) {
+    v.syncing = true;
+    const off = new THREE.Vector3().subVectors(src.camera.position, src.controls.target);
+    v.camera.position.copy(v.controls.target).add(off); v.controls.update();
+    v.syncing = false;
+  }
+}
+function pose(v, f, follow = true) {
+  if (v.pending) return;
+  f = Math.min(f, v.n - 1);
+  const r = [v.root[3 * f], v.root[3 * f + 1], v.root[3 * f + 2]];
+  if (v.rt) poseGlb(v, f);
+  else {
+    for (let j = 0; j < v.bones.length; j++) {
+      const o = (f * v.bones.length + j) * 4;
+      v.bones[j].quaternion.set(v.quat[o], v.quat[o + 1], v.quat[o + 2], v.quat[o + 3]);
+    }
+    v.bones[0].position.set(...r);
+  }
+  if (follow && $('follow').checked) {
+    const tgt = new THREE.Vector3(r[0], 0.9, r[2]);
+    const d = new THREE.Vector3().subVectors(tgt, v.controls.target);
+    v.controls.target.add(d); v.camera.position.add(d); v.controls.update();
+  }
+  v.sun.position.set(r[0] + 3, 6, r[2] + 4); v.sun.target.position.set(r[0], 0, r[2]);
+  v.traj.visible = $('traj').checked;
+}
+function resize() {
+  for (const v of viewers) {
+    const w = v.el.clientWidth, h = v.el.clientHeight;
+    if (v.w !== w || v.h !== h) { v.renderer.setSize(w, h, false); v.camera.aspect = w / h; v.camera.updateProjectionMatrix(); v.w = w; v.h = h; }
+  }
+}
+const curF = () => Math.floor(t * fps);
+function render() {
+  const f = curF();
+  for (const v of viewers) { pose(v, f); updateSprings(v, Math.min(f, v.n - 1)); v.renderer.render(v.scene, v.camera); }
+  $('time').textContent = `${secs(f)} / ${secs(frames)} s`;
+  if (frames) $('tlHead').style.left = (100 * f / frames) + '%';
+}
+function loop(now) {
+  const dt = (now - last) / 1000; last = now;
+  if (playing && frames) {
+    t += dt * parseFloat($('speed').value);
+    if ($('loopSel').checked && outF > inF) { if (t * fps >= outF || t * fps < inF) t = inF / fps; }
+    else if (t * fps >= frames) t = 0;
+  }
+  resize(); if (viewers.length) render();
+  requestAnimationFrame(loop);
+}
+function setPlaying(p) { playing = p; $('play').textContent = p ? '❚❚' : '▶'; }
+
+function show(entry) {
+  CUR_ENTRY = entry;
+  for (const v of viewers) { v.env && v.env.dispose(); v.renderer.dispose(); v.renderer.forceContextLoss(); }
+  const g = $('grid'); g.innerHTML = '';
+  const res = entry.data.results;
+  const nModels = new Set(res.map(r => r.model)).size, nSamp = res.length / nModels;
+  g.style.gridTemplateColumns = `repeat(${nSamp}, minmax(0, 1fr))`;
+  g.style.gridTemplateRows = `repeat(${nModels}, minmax(0, 1fr))`;
+  viewers = res.map((r, i) => makeViewer(r, g, i));
+  frames = entry.data.frames; fps = res[0].fps; t = 0; setPlaying(true);
+  $('cap').textContent = entry.title; $('cap').title = entry.title;
+  $('svSave').disabled = false; $('bvh').disabled = false;
+  select(0);
+}
+
+// ---------- range selection on the timeline ----------
+function target() { return viewers[sel] ? viewers[sel].res : null; }
+function select(i) {
+  sel = i; viewers.forEach((v, j) => v.el.classList.toggle('sel', j === i && viewers.length > 1));
+  const r = target(); if (!r) return;
+  inF = 0; outF = r.frames; drawTimeline();
+}
+const snap = f => { const u = target() ? unitOf(target().model) : 4; return Math.round(f / u) * u; };
+function setRange(a, b) {
+  const r = target(); if (!r) return;
+  inF = Math.max(0, Math.min(r.frames - 4, snap(a))); outF = Math.max(inF + 4, Math.min(r.frames, snap(b))); drawTimeline();
+}
+function drawTimeline() {
+  const r = target(), W = frames || 1, pct = f => (100 * f / W) + '%';
+  $('tlRange').style.left = pct(inF); $('tlRange').style.width = (100 * (outF - inF) / W) + '%';
+  $('hIn').style.left = pct(inF); $('hOut').style.left = pct(outF);
+  $('tlSpans').innerHTML = (r && r.spans || []).map(([a, b]) => `<div class="span" style="left:${pct(a)};width:${100 * (b - a) / W}%"></div>`).join('');
+  $('tlBds').innerHTML = (r && r.bounds || []).map(b => `<div class="bd" style="left:${pct(b)}"></div>`).join('');
+  const step = W / fps > 8 ? 2 : W / fps > 3 ? 1 : 0.5; let ticks = '';
+  for (let s = 0; s * fps <= W; s += step) ticks += `<div class="tick" style="left:${pct(s * fps)}">${s}s</div>`;
+  $('tlTicks').innerHTML = ticks;
+  $('selInfo').textContent = r ? `${secs(inF)}–${secs(outF)} 秒` : '–';
+}
+(() => {
+  let mode = null;
+  const frameAt = e => { const b = $('tl').getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - b.left) / b.width)) * frames; };
+  const move = e => {
+    if (!mode) return; const f = frameAt(e);
+    if (mode === 'seek') { setPlaying(false); t = Math.min(frames - 1, Math.floor(f)) / fps; }
+    else if (mode === 'in') setRange(Math.min(f, outF - 4), outF);
+    else setRange(inF, Math.max(f, inF + 4));
+  };
+  $('tl').addEventListener('pointerdown', e => {
+    if (!frames) return;
+    mode = e.target === $('hIn') ? 'in' : e.target === $('hOut') ? 'out' : 'seek';
+    $('tl').setPointerCapture(e.pointerId); move(e);
+  });
+  $('tl').addEventListener('pointermove', move);
+  $('tl').addEventListener('pointerup', () => mode = null);
+})();
+$('setIn').onclick = () => setRange(curF(), Math.max(outF, curF() + 4));
+$('setOut').onclick = () => setRange(Math.min(inF, curF() - 4), curF());
+$('selAll').onclick = () => { const r = target(); if (r) setRange(0, r.frames); };
+// filmstrip thumbnail of frames [f0, f1) of viewer v: N poses side by side, each framed on the pelvis
+let thumbR = null;
+function makeThumb(v, f0, f1, N = 4, W = 96, H = 128) {
+  try {
+    if (!thumbR) {
+      thumbR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); thumbR.setPixelRatio(1);
+      thumbR.setClearColor(0x000000, 0); thumbR.env = setupRenderer(thumbR);
+    }
+    v.scene.environment = thumbR.env;
+    thumbR.setSize(W, H, false);
+    const cam = new THREE.PerspectiveCamera(38, W / H, 0.05, 100);
+    const cv = document.createElement('canvas'); cv.width = W * N; cv.height = H;
+    const ctx = cv.getContext('2d'), trajVis = v.traj.visible; v.traj.visible = false;
+    for (let k = 0; k < N; k++) {
+      const f = Math.round(f0 + (f1 - 1 - f0) * k / Math.max(1, N - 1));
+      pose(v, f, false); v.traj.visible = false;
+      const x = v.root[3 * f], z = v.root[3 * f + 2];
+      cam.position.set(x + 1.2, 1.3, z + 3.4); cam.lookAt(x, 0.85, z);
+      thumbR.render(v.scene, cam);
+      ctx.drawImage(thumbR.domElement, k * W, 0);
+      if (k) { ctx.fillStyle = 'rgba(128,128,128,.35)'; ctx.fillRect(k * W, 0, 1, H); }
+    }
+    v.traj.visible = trajVis; v.scene.environment = v.env;
+    return cv.toDataURL('image/webp', 0.7);
+  } catch (e) { console.warn('thumbnail failed', e); v.scene.environment = v.env; return ''; }
+}
+
+$('svSave').onclick = () => {
+  const r = target(); if (!r) return;
+  const u = unitOf(r.model), Q = modelOf(r.model).width;
+  const tok = dec(r.tokens, Int16Array), nTok = tok.length / Q;
+  const t0 = Math.max(0, Math.min(nTok - 1, Math.floor(inF / u))), t1 = Math.max(t0 + 1, Math.min(nTok, Math.ceil(outF / u)));
+  const part = tok.slice(t0 * Q, t1 * Q);
+  const text = r.text || $('cap').textContent;
+  const c = { id: uid(), name: $('svName').value.trim() || text.slice(0, 40), text, model: r.model, vq: r.vq,
+              tokens: toB64(new Uint8Array(part.buffer)), frames: (t1 - t0) * u, created: new Date().toISOString(),
+              thumb: makeThumb(viewers[sel], t0 * u, Math.min(r.frames, t1 * u)) };
+  LIB.unshift(c);
+  if (!store.set('lib', LIB)) { LIB.shift(); toast('ブラウザの保存領域がいっぱいです。ライブラリの不要なクリップを削除してください', true, 6000); return; }
+  $('svName').value = ''; toast(`ライブラリに保存しました: <b>${esc(c.name)}</b>（${secs(c.frames)} 秒）`); refreshLib();
+};
+
+// ---------- generate ----------
+function addHistory(label, entry) {
+  const b = document.createElement('button'); b.textContent = label; b.title = entry.title;
+  b.onclick = () => {
+    if (entry.body && entry.body.text) {
+      $('text').value = entry.body.text;
+      const up = entry.body.upper || '';
+      $('useUpper').checked = !!up; $('upperRow').hidden = !up; if (up) $('upper').value = up;
+    }
+    show(entry);
+  };
+  $('hist').prepend(b);
+}
+async function generate() {
+  const text = $('text').value.trim();
+  const models = [...document.querySelectorAll('#models input:checked')].map(i => i.value);
+  if (!text) { toast('キャプションを入力してください', true); return; }
+  if (!models.length) { toast('モデルを1つ以上選んでください', true); return; }
+  const upper = $('useUpper').checked ? $('upper').value.trim() : '';
+  if ($('useUpper').checked && !upper) { toast('上半身の動きを入力してください', true); return; }
+  const body = { text, upper, seconds: parseFloat($('sec').value), n: parseInt($('n').value), ...params() };
+  $('gen').disabled = true; $('status').innerHTML = '<span class="spin"></span>生成中…';
+  const t0 = performance.now(); let data = null;
+  for (const model of models) {
+    const d = await api('/api/generate', { ...body, model });
+    if (!d) { data = null; break; }
+    if (!data) data = d; else data.results.push(...d.results);
+  }
+  $('gen').disabled = false; $('status').textContent = '';
+  if (!data) return;
+  const title = upper ? `${text} ／ 上半身: ${upper}` : text;
+  for (const r of data.results) r.text = title;
+  const entry = { body, data, title };
+  addHistory(`[${models.join(', ')} / seed ${body.seed}] ${title}`, entry);
+  show(entry);
+  $('status').textContent = `生成 ${((performance.now() - t0) / 1000).toFixed(1)} 秒`;
+}
+
+// ---------- library ----------
+function refreshLib() {
+  LIB = store.get('lib', []);
+  $('libCount').textContent = LIB.length;
+  $('lib').innerHTML = LIB.length ? '' : '<div class="muted small">まだありません。生成した動きの区間を選んで「ライブラリに保存」を押してください。</div>';
+  for (const c of LIB) {
+    const d = document.createElement('div'); d.className = 'card'; d.draggable = true;
+    d.innerHTML = `<div class="top"><span class="nm" title="ダブルクリックで名前を変更">${esc(c.name)}</span>
+        <span class="badge">${secs(c.frames)}s</span>
+        <span class="acts"><button class="ghost" data-a="play" title="再生">▶</button><button class="ghost" data-a="add" title="シーケンスの最後に追加">＋</button><button class="ghost" data-a="del" title="削除">🗑</button></span></div>
+      ${c.thumb ? `<img class="thumb" src="${c.thumb}" alt="" draggable="false" title="${esc(c.text)}">` : ''}
+      <div class="tx" title="${esc(c.text)}">${esc(c.text)}</div>
+      <div class="small muted"><span class="swatch" style="display:inline-block;background:${colorOf(c.model)}"></span> ${esc(c.model)} ・ ${esc(new Date(c.created).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }))}</div>`;
+    d.ondragstart = e => { e.dataTransfer.setData('text/clip', c.id); e.dataTransfer.effectAllowed = 'copy'; };
+    d.querySelector('[data-a=play]').onclick = () => compose([c], ['decode'], c.name, `[クリップ] ${c.name}`);
+    d.querySelector('[data-a=add]').onclick = () => { insertSeq(c, SEQ.length); toast(`シーケンスに追加: ${esc(c.name)}`, false, 1500); };
+    d.querySelector('[data-a=del]').onclick = () => {
+      if (!confirm(`「${c.name}」をライブラリから削除しますか？`)) return;
+      store.set('lib', LIB.filter(x => x.id !== c.id));
+      for (let i = SEQ.length - 1; i >= 0; i--) if (SEQ[i].id === c.id) removeSeq(i);
+      refreshLib();
+    };
+    const nm = d.querySelector('.nm');
+    nm.ondblclick = () => {
+      d.draggable = false;
+      nm.innerHTML = `<input value="${esc(c.name)}">`; const inp = nm.querySelector('input'); inp.focus(); inp.select();
+      let done = false;
+      const finish = async ok => {
+        if (done) return; done = true;
+        if (ok && inp.value.trim() && inp.value.trim() !== c.name) { c.name = inp.value.trim(); store.set('lib', LIB); }
+        refreshLib();
+      };
+      inp.onkeydown = e => { if (e.key === 'Enter') finish(true); if (e.key === 'Escape') finish(false); };
+      inp.onblur = () => finish(true);
+    };
+    $('lib').appendChild(d);
+  }
+  SEQ = SEQ.map(s => LIB.find(c => c.id === s.id) || s);
+  drawSeq();
+}
+
+// ---------- sequence ----------
+function saveSeq() { store.set('seq', { ids: SEQ.map(c => c.id), bnd: BND }); }
+function insertSeq(c, i) {
+  SEQ.splice(i, 0, c);
+  if (SEQ.length > 1) BND.splice(Math.max(0, Math.min(i, SEQ.length - 2)), 0, { text: '', seed: rndSeed() });
+  drawSeq();
+}
+function removeSeq(i) {
+  SEQ.splice(i, 1); if (BND.length) BND.splice(Math.max(0, Math.min(i, BND.length - 1)), 1);
+  if (jOpen >= BND.length) closeJ(); else drawSeq();
+}
+function moveSeq(from, to) {
+  if (from === to || from + 1 === to) return;
+  const [c] = SEQ.splice(from, 1); SEQ.splice(to > from ? to - 1 : to, 0, c); drawSeq();
+}
+function drawSeq() {
+  while (BND.length < SEQ.length - 1) BND.push({ text: '', seed: rndSeed() });
+  BND.length = Math.max(0, SEQ.length - 1);
+  const s = $('strip'); s.innerHTML = '';
+  if (!SEQ.length) s.innerHTML = '<div class="hint">ライブラリのクリップをここに並べて「連結して再生」</div>';
+  SEQ.forEach((c, i) => {
+    if (i > 0) {
+      const b = BND[i - 1], j = document.createElement('button');
+      j.className = 'jn' + (b.text ? ' set' : '') + (jOpen === i - 1 ? ' on' : '');
+      j.textContent = b.text || '∅ テキストなし'; j.title = `境界 ${i}: ${b.text || 'テキストなし'}（seed ${b.seed}）— クリックで編集`;
+      j.onclick = () => openJ(i - 1);
+      s.appendChild(j);
+    }
+    const d = document.createElement('div'); d.className = 'blk'; d.draggable = true;
+    d.style.width = Math.max(88, c.frames * 1.1) + 'px'; d.style.borderTop = `3px solid ${colorOf(c.model)}`;
+    d.innerHTML = `<button class="ghost x" title="外す">×</button>${c.thumb ? `<img class="thumb" src="${c.thumb}" alt="">` : ''}<div class="nm" title="${esc(c.text)}">${esc(c.name)}</div><div class="du">${secs(c.frames)}s ・ ${esc(c.model)}</div>`;
+    d.querySelector('.x').onclick = e => { e.stopPropagation(); removeSeq(i); };
+    d.ondragstart = e => { e.dataTransfer.setData('text/seq', String(i)); e.dataTransfer.effectAllowed = 'move'; d.classList.add('dragging'); };
+    d.ondragend = () => d.classList.remove('dragging');
+    d.ondragover = e => { e.preventDefault(); e.stopPropagation(); d.classList.add('over'); };
+    d.ondragleave = () => d.classList.remove('over');
+    d.ondrop = e => { e.preventDefault(); e.stopPropagation(); d.classList.remove('over'); $('dock').classList.remove('drop'); dropAt(e, i); };
+    s.appendChild(d);
+  });
+  const total = SEQ.reduce((a, c) => a + c.frames, 0) + BND.length * 4 * (parseInt($('cpGap').value) || 0);
+  $('seqInfo').textContent = SEQ.length ? `${SEQ.length} クリップ ・ 約 ${(total / 30).toFixed(1)} 秒` : '';
+  $('cpGo').disabled = SEQ.length < 2;
+  saveSeq();
+}
+function dropAt(e, i) {
+  const sid = e.dataTransfer.getData('text/seq'), cid = e.dataTransfer.getData('text/clip');
+  if (sid !== '') moveSeq(parseInt(sid), i);
+  else if (cid) { const c = LIB.find(x => x.id === cid); if (c) insertSeq(c, i); }
+}
+$('dock').ondragover = e => { e.preventDefault(); $('dock').classList.add('drop'); };
+$('dock').ondragleave = e => { if (!$('dock').contains(e.relatedTarget)) $('dock').classList.remove('drop'); };
+$('dock').ondrop = e => { e.preventDefault(); $('dock').classList.remove('drop'); dropAt(e, SEQ.length); };
+$('clearSeq').onclick = () => { if (SEQ.length && confirm('シーケンスを空にしますか？（ライブラリは消えません）')) { SEQ = []; BND = []; closeJ(); } };
+$('setBtn').onclick = () => $('settings').hidden = !$('settings').hidden;
+for (const k of ['cpK', 'cpGap', 'cpCtx', 'cpModel']) $(k).onchange = () => {
+  store.set('settings', Object.fromEntries(['cpK', 'cpGap', 'cpCtx', 'cpModel'].map(x => [x, $(x).value]))); drawSeq(); };
+
+function openJ(k) {
+  if (jOpen === k) { closeJ(); return; }
+  jOpen = k; const b = BND[k];
+  $('jedit').hidden = false; $('jTitle').textContent = `境界 ${k + 1}: ${SEQ[k].name} → ${SEQ[k + 1].name}`;
+  $('jText').value = b.text; $('jSeed').value = b.seed; drawSeq(); $('jText').focus();
+}
+function closeJ() { jOpen = -1; $('jedit').hidden = true; drawSeq(); }
+$('jText').oninput = () => { BND[jOpen].text = $('jText').value; drawSeq(); };
+$('jSeed').oninput = () => { BND[jOpen].seed = parseInt($('jSeed').value) || 0; saveSeq(); };
+$('jRnd').onclick = () => { BND[jOpen].seed = rndSeed(); $('jSeed').value = BND[jOpen].seed; saveSeq(); };
+$('jGo').onclick = () => runSeq();
+$('jClose').onclick = closeJ;
+$('jText').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) runSeq(); };
+
+async function compose(clips, methods, title, histLabel) {
+  const body = { clips: clips.map(c => ({ tokens: c.tokens, model: c.model, vq: c.vq, name: c.name })), methods, model: $('cpModel').value, transition_texts: BND.map(b => b.text), seeds: BND.map(b => b.seed),
+    k: parseInt($('cpK').value), gap: parseInt($('cpGap').value), ctx: parseInt($('cpCtx').value), ...params() };
+  $('cpGo').disabled = true; $('jGo').disabled = true; toast('<span class="spin"></span>' + (methods.includes('inpaint') ? '連結中…' : '読み込み中…'), false, 0);
+  const t0 = performance.now(), data = await api('/api/compose', body);
+  $('cpGo').disabled = SEQ.length < 2; $('jGo').disabled = false;
+  if (!data) return;
+  for (const r of data.results) r.text = title || data.text;
+  const entry = { data, title: title || data.text };
+  addHistory(histLabel || `[連結] ${entry.title}`, entry);
+  show(entry);
+  if (methods.includes('inpaint')) toast(`連結しました（${((performance.now() - t0) / 1000).toFixed(1)} 秒）`, false, 2000);
+  else $('toast').className = 'toast';
+}
+function runSeq() { if (SEQ.length >= 2) compose(SEQ, ['inpaint'], SEQ.map(c => c.name).join(' → ')); }
+$('cpGo').onclick = runSeq;
+
+// ---------- examples ----------
+async function loadExamples() {
+  let ex = [];
+  try { ex = await (await fetch('/static/examples.json')).json(); } catch { return; }
+  const showCat = i => {
+    [...$('exCats').children].forEach((b, j) => b.classList.toggle('on', i === j));
+    $('exItems').innerHTML = '';
+    for (const it of ex[i].items) {
+      const b = document.createElement('button'); b.textContent = it.text;
+      b.onclick = () => { $('text').value = it.text; $('sec').value = it.seconds; $('secv').textContent = (+it.seconds).toFixed(1); generate(); };
+      $('exItems').appendChild(b);
+    }
+  };
+  ex.forEach((c, i) => { const b = document.createElement('button'); b.textContent = c.category; b.onclick = () => showCat(i); $('exCats').appendChild(b); });
+  if (ex.length) showCat(0);
+}
+
+// ---------- BVH export (selected range of the selected result; cm, y up) ----------
+function bvhText(r, f0, f1) {
+  const J = ASSET.joints, P = ASSET.parents, S = 100, quat = dec(r.quat, Float32Array), root = dec(r.root, Float32Array);
+  const nJ = J.length, kids = J.map(() => []), order = [];
+  P.forEach((p, j) => { if (p >= 0) kids[p].push(j); });
+  const fmt = a => a.map(x => x.toFixed(5)).join(' ');
+  let h = 'HIERARCHY\n';
+  const rec = (j, d) => {
+    const ind = '  '.repeat(d), isRoot = P[j] < 0; order.push(j);
+    const off = isRoot ? [0, 0, 0] : J[j].map((v, k) => (v - J[P[j]][k]) * S);
+    h += `${ind}${isRoot ? 'ROOT' : 'JOINT'} ${JOINT_NAMES[j] || 'J' + j}\n${ind}{\n${ind}  OFFSET ${fmt(off)}\n`;
+    h += `${ind}  CHANNELS ${isRoot ? '6 Xposition Yposition Zposition' : '3'} Zrotation Xrotation Yrotation\n`;
+    if (kids[j].length) kids[j].forEach(c => rec(c, d + 1));
+    else {
+      const end = isRoot ? [0, 10, 0] : J[j].map((v, k) => (v - J[P[j]][k]) * S * 0.3);
+      h += `${ind}  End Site\n${ind}  {\n${ind}    OFFSET ${fmt(end)}\n${ind}  }\n`;
+    }
+    h += `${ind}}\n`;
+  };
+  rec(P.indexOf(-1), 0);
+  const q = new THREE.Quaternion(), e = new THREE.Euler(), deg = 180 / Math.PI, lines = [];
+  for (let f = f0; f < f1; f++) {
+    const v = [root[3 * f] * S, root[3 * f + 1] * S, root[3 * f + 2] * S];
+    for (const j of order) {
+      const o = (f * nJ + j) * 4;
+      e.setFromQuaternion(q.set(quat[o], quat[o + 1], quat[o + 2], quat[o + 3]), 'ZXY');
+      v.push(e.z * deg, e.x * deg, e.y * deg);
+    }
+    lines.push(v.map(x => x.toFixed(4)).join(' '));
+  }
+  return h + `MOTION\nFrames: ${f1 - f0}\nFrame Time: ${(1 / fps).toFixed(6)}\n` + lines.join('\n') + '\n';
+}
+$('bvh').onclick = () => {
+  const r = target(); if (!r) return;
+  const f0 = Math.min(inF, r.frames - 1), f1 = Math.max(f0 + 1, Math.min(outF, r.frames));
+  const blob = new Blob([bvhText(r, f0, f1)], { type: 'text/plain' });
+  const name = (r.text || 'motion').replace(/[\\/:*?"<>|\s。、]+/g, '_').slice(0, 30) || 'motion';
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${name}.bvh`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+
+// ---------- UI ----------
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+  $('pane-gen').hidden = b.dataset.tab !== 'gen'; $('pane-lib').hidden = b.dataset.tab !== 'lib';
+});
+$('sec').oninput = () => $('secv').textContent = parseFloat($('sec').value).toFixed(1);
+$('rnd').onclick = () => $('seed').value = rndSeed();
+$('play').onclick = () => setPlaying(!playing);
+$('gen').onclick = generate;
+$('useUpper').onchange = () => { $('upperRow').hidden = !$('useUpper').checked; };
+document.addEventListener('keydown', e => {
+  const typing = ['TEXTAREA', 'INPUT', 'SELECT'].includes(e.target.tagName);
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); generate(); return; }
+  if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.code === 'Space') { e.preventDefault(); setPlaying(!playing); }
+  else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+    setPlaying(false); t = Math.max(0, Math.min(frames - 1, curF() + (e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 4 : 1))) / fps;
+  }
+  else if (e.key === 'i' || e.key === 'I') $('setIn').click();
+  else if (e.key === 'o' || e.key === 'O') $('setOut').click();
+  else if ((e.key === 's' || e.key === 'S') && !$('svSave').disabled) { e.preventDefault(); $('svSave').click(); }
+});
+
+// ---------- capture mode (?capture) ----------
+// No animation loop: demo_public/promo/render.py loads one generated motion with ugokiCapture.load() and then draws
+// frame by frame with ugokiCapture.frame(f) (springs step once per motion frame, so the video does not depend on how
+// fast the page renders), taking a screenshot of each.
+const CAPTURE = new URLSearchParams(location.search).has('capture');
+// end card, drawn from its time alone (each video frame is a screenshot, so no CSS animations):
+//   0.0-0.5 s stage blurs under a white veil, captions fade · 0.2-0.9 the mascot dashes in from the left (skewed, one
+//   hop) to where the U of the wordmark sits · 0.9-1.45 the rest of the wordmark wipes in and the mascot hands over to
+//   it · 1.35-1.85 accent bar · 1.55-2.05 tagline
+function drawOutro(sec) {
+  const o = $('capOutro'), q = sel => o.querySelector(sel);
+  const k = (a, b) => Math.min(1, Math.max(0, (sec - a) / (b - a)));
+  const out3 = x => 1 - (1 - x) ** 3, back = x => 1 + 2.2 * (x - 1) ** 3 + 1.2 * (x - 1) ** 2;
+  const on = sec >= 0;
+  o.style.visibility = on ? 'visible' : 'hidden';
+  const blur = on ? 16 * out3(k(0, 0.5)) : 0, fade = on ? 1 - k(0, 0.35) : 1;
+  for (const el of [$('capView'), document.querySelector('#capRoot .capFoot'), document.querySelector('#capRoot .capHead')]) {
+    el.style.filter = blur ? `blur(${blur.toFixed(2)}px)` : ''; el.style.opacity = el === $('capView') ? '' : fade;
+  }
+  if (!on) return;
+  q('.veil').style.opacity = out3(k(0, 0.5));
+  const run = k(0.2, 0.9), ms = q('.ms');
+  const x = -110 * (1 - out3(run)), hop = -Math.sin(Math.PI * Math.min(1, run * 1.15)) * 9 * (1 - run);
+  const squash = run >= 1 ? 1 - 0.06 * Math.sin(Math.PI * k(0.9, 1.1)) : 1;
+  ms.style.opacity = Math.min(k(0.2, 0.35), 1 - k(1.3, 1.5));
+  ms.style.transform = `translate(${x}vw, ${hop}%) skewX(${(-14 * (1 - out3(run))).toFixed(2)}deg) scale(${(2 - squash).toFixed(3)}, ${squash.toFixed(3)})`;
+  q('.wm').style.clipPath = `inset(0 ${(100 - (33 + 67 * out3(k(0.9, 1.45)))).toFixed(2)}% 0 0)`;
+  q('.wm').style.opacity = k(0.85, 0.95);
+  q('.bar').style.transform = `scaleX(${back(k(1.35, 1.85)).toFixed(3)})`;
+  const tl = q('.tl'), t2 = out3(k(1.55, 2.05));
+  tl.style.opacity = t2; tl.style.transform = `translateY(${(1 - t2) * 1.6}vmin)`;
+}
+function captureApi() {
+  document.body.classList.add('capture');
+  $('capView').appendChild($('grid'));
+  $('traj').checked = false; $('follow').checked = false;  // the camera is placed by frame()
+  let cam = null;
+  return {
+    avatars: () => (CFG.avatars || []).map(a => ({ label: a.label, type: a.type })),
+    async load({ data, sample = 0, avatar = 0, text = '', upper = '', kicker = null, tag = null, url = '', camera = {} }) {
+      if (avatar !== AV_I) await loadAvatar(avatar);
+      // with an upper-body text: two quoted lines, labelled (the main text drives the legs and the root)
+      $('capText').innerHTML = upper
+        ? `<span class="line"><span class="part">上半身</span><span class="q">${esc(upper)}</span></span><span class="line"><span class="part">下半身</span><span class="q">${esc(text)}</span></span>`
+        : `<span class="q">${esc(text)}</span>`;
+      $('capText').classList.toggle('two', !!upper);
+      $('capKicker').textContent = kicker !== null ? kicker : upper ? '上半身と下半身に別々の文' : '入力した文';
+      $('capUrl').textContent = url;
+      drawOutro(-1);
+      if (tag !== null) $('capTag').textContent = tag;
+      show({ body: {}, data: { ...data, results: [data.results[sample]] }, title: upper ? `${text} ／ 上半身: ${upper}` : text }); setPlaying(false);
+      while (viewers.some(v => v.pending)) await new Promise(r => setTimeout(r, 50));
+      await document.fonts.ready;
+      cam = { azimuth: 15, elevation: 7, distance: 4.8, height: 0.9, orbit: 0, ...camera };  // degrees, metres, deg/s
+      resize();
+      return { frames, fps };
+    },
+    outro(sec) { drawOutro(sec); },  // end card at sec seconds into it (over the motion's last frame, already drawn)
+    frame(f) {  // draw motion frame f (frames past the end hold the last one)
+      const v = viewers[0], g = Math.min(f, v.n - 1);
+      const az = THREE.MathUtils.degToRad(cam.azimuth + cam.orbit * f / fps), el = THREE.MathUtils.degToRad(cam.elevation);
+      v.controls.target.set(v.root[3 * g], cam.height, v.root[3 * g + 2]);
+      v.camera.position.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(cam.distance).add(v.controls.target);
+      v.camera.lookAt(v.controls.target);
+      t = (g + 0.5) / fps; resize(); render();  // mid-frame: curF() floors
+    },
+  };
+}
+
+init().then(() => { if (CAPTURE) window.ugokiCapture = captureApi(); else requestAnimationFrame(t => { last = t; loop(t); }); })
+  .catch(e => toast('初期化エラー: ' + esc(e.message), true, 0));
+</script>
+</body>
+</html>

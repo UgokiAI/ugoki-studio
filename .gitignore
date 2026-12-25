@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+/weights/
+.DS_Store
